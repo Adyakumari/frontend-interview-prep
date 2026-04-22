@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Poll Widget - 45 Min Version</title>
+  <style>
+    /* STEP 1: Basic Reset & Variables (2 min) */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #f5f5f5;
+      padding: 20px;
+      line-height: 1.6;
+    }
+
+    /* STEP 2: Container & Card (3 min) */
+    .container {
+      max-width: 600px;
+      margin: 40px auto;
+    }
+
+    .poll-card {
+      background: white;
+      border-radius: 8px;
+      padding: 24px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+
+    /* STEP 3: Question Styling (1 min) */
+    .poll-question {
+      font-size: 1.5rem;
+      margin-bottom: 20px;
+      color: #333;
+    }
+
+    /* STEP 4: Option Styling (5 min) */
+    .poll-option {
+      display: flex;
+      align-items: center;
+      padding: 12px;
+      margin-bottom: 12px;
+      border: 2px solid #ddd;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .poll-option:hover {
+      background: #f9f9f9;
+      border-color: #2196f3;
+    }
+
+    .poll-option.selected {
+      background: #e3f2fd;
+      border-color: #2196f3;
+    }
+
+    .poll-option input {
+      margin-right: 10px;
+    }
+
+    .poll-option label {
+      cursor: pointer;
+      flex: 1;
+    }
+
+    /* STEP 5: Button Styling (2 min) */
+    .btn {
+      width: 100%;
+      padding: 12px;
+      background: #2196f3;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      font-size: 1rem;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: #1976d2;
+    }
+
+    .btn:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+    }
+
+    /* STEP 6: Results Styling (5 min) */
+    .result-item {
+      margin-bottom: 16px;
+    }
+
+    .result-header {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 6px;
+      font-size: 0.95rem;
+    }
+
+    .result-bar-bg {
+      background: #e0e0e0;
+      height: 30px;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .result-bar {
+      background: linear-gradient(90deg, #4caf50, #8bc34a);
+      height: 100%;
+      transition: width 0.6s ease;
+    }
+
+    /* STEP 7: Utility Classes (1 min) */
+    .hidden {
+      display: none;
+    }
+
+    .mt-20 {
+      margin-top: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="poll-card">
+      <h2 class="poll-question">What's your favorite JavaScript framework?</h2>
+      
+      <!-- VOTING VIEW -->
+      <div id="votingView">
+        <div class="poll-option" data-id="react">
+          <input type="radio" name="poll" id="react" value="react">
+          <label for="react">React</label>
+        </div>
+        <div class="poll-option" data-id="vue">
+          <input type="radio" name="poll" id="vue" value="vue">
+          <label for="vue">Vue.js</label>
+        </div>
+        <div class="poll-option" data-id="angular">
+          <input type="radio" name="poll" id="angular" value="angular">
+          <label for="angular">Angular</label>
+        </div>
+        <div class="poll-option" data-id="svelte">
+          <input type="radio" name="poll" id="svelte" value="svelte">
+          <label for="svelte">Svelte</label>
+        </div>
+        
+        <button class="btn" id="submitBtn" disabled>Submit Vote</button>
+      </div>
+
+      <!-- RESULTS VIEW -->
+      <div id="resultsView" class="hidden">
+        <div id="resultsContainer"></div>
+        <button class="btn mt-20" id="resetBtn">Reset Poll</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // STEP 8: Data Structure (2 min)
+    const pollData = {
+      react: { text: 'React', votes: 0 },
+      vue: { text: 'Vue.js', votes: 0 },
+      angular: { text: 'Angular', votes: 0 },
+      svelte: { text: 'Svelte', votes: 0 }
+    };
+
+    let selectedOption = null;
+    let hasVoted = false;
+
+    // STEP 9: DOM Elements (1 min)
+    const votingView = document.getElementById('votingView');
+    const resultsView = document.getElementById('resultsView');
+    const submitBtn = document.getElementById('submitBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const pollOptions = document.querySelectorAll('.poll-option');
+    const resultsContainer = document.getElementById('resultsContainer');
+
+    // STEP 10: Event Listeners (5 min)
+    
+    // Option selection
+    pollOptions.forEach(option => {
+      option.addEventListener('click', () => {
+        if (hasVoted) return;
+        
+        // Remove previous selection
+        document.querySelectorAll('.poll-option').forEach(opt => {
+          opt.classList.remove('selected');
+        });
+        
+        // Add selection
+        option.classList.add('selected');
+        const radio = option.querySelector('input');
+        radio.checked = true;
+        selectedOption = radio.value;
+        
+        // Enable submit button
+        submitBtn.disabled = false;
+      });
+    });
+
+    // Submit vote
+    submitBtn.addEventListener('click', () => {
+      if (!selectedOption || hasVoted) return;
+      
+      // Update vote count
+      pollData[selectedOption].votes++;
+      hasVoted = true;
+      
+      // Show results
+      showResults();
+    });
+
+    // Reset poll
+    resetBtn.addEventListener('click', () => {
+      // Reset data
+      Object.keys(pollData).forEach(key => {
+        pollData[key].votes = 0;
+      });
+      
+      // Reset state
+      selectedOption = null;
+      hasVoted = false;
+      submitBtn.disabled = true;
+      
+      // Reset UI
+      document.querySelectorAll('.poll-option').forEach(opt => {
+        opt.classList.remove('selected');
+        opt.querySelector('input').checked = false;
+      });
+      
+      // Show voting view
+      votingView.classList.remove('hidden');
+      resultsView.classList.add('hidden');
+    });
+
+    // STEP 11: Show Results Function (10 min)
+    function showResults() {
+      // Calculate total votes
+      const totalVotes = Object.values(pollData).reduce((sum, opt) => sum + opt.votes, 0);
+      
+      // Build results HTML
+      let html = '';
+      
+      Object.entries(pollData).forEach(([key, option]) => {
+        const percentage = totalVotes > 0 ? Math.round((option.votes / totalVotes) * 100) : 0;
+        
+        html += `
+          <div class="result-item">
+            <div class="result-header">
+              <span>${option.text} ${key === selectedOption ? '✓' : ''}</span>
+              <span>${percentage}% (${option.votes} votes)</span>
+            </div>
+            <div class="result-bar-bg">
+              <div class="result-bar" style="width: ${percentage}%"></div>
+            </div>
+          </div>
+        `;
+      });
+      
+      resultsContainer.innerHTML = html;
+      
+      // Toggle views
+      votingView.classList.add('hidden');
+      resultsView.classList.remove('hidden');
+    }
+
+    // STEP 12: Load from localStorage (Optional - 3 min)
+    window.addEventListener('load', () => {
+      const saved = localStorage.getItem('pollData');
+      if (saved) {
+        const data = JSON.parse(saved);
+        Object.assign(pollData, data.pollData);
+        if (data.hasVoted) {
+          hasVoted = true;
+          selectedOption = data.selectedOption;
+          showResults();
+        }
+      }
+    });
+
+    // Save on vote
+    submitBtn.addEventListener('click', () => {
+      setTimeout(() => {
+        localStorage.setItem('pollData', JSON.stringify({
+          pollData,
+          hasVoted,
+          selectedOption
+        }));
+      }, 100);
+    });
+  </script>
+</body>
+</html>
